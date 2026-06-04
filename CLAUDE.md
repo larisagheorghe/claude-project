@@ -28,13 +28,13 @@ docker-compose up -d
 ```
 
 Database credentials (local):
-- Host: localhost:5432
+- Host: localhost:5433
 - Database: shopdb
 - User: shopuser
 - Password: shoppassword
 - Schema: onlineshop
 
-Flyway migrations run automatically on startup and create the schema and seed mock data.
+Flyway migrations run automatically on startup and create the schema and seed mock data. Seed data (`V1.1__populate_mock_data.sql`) lives in `db/migration/local/` and is only loaded when using the `local` Spring profile — it won't run in other environments.
 
 ### Backend (onlineshopapi)
 
@@ -131,7 +131,7 @@ onlineshopapi/src/main/java/msg/onlineshopapi/
 - REST controllers use DTOs for request/response
 - Service layer contains business logic
 - JWT-based authentication with Spring Security
-- Strategy pattern for order processing (`SINGLE_LOCATION` vs `MULTIPLE_LOCATIONS`)
+- Strategy pattern for order processing (`SINGLE_LOCATION` vs `MOST_ABUNDANT`)
 - Flyway for database migrations in `src/main/resources/db/migration/`
 
 **API Documentation:**
@@ -181,7 +181,7 @@ onlineshopui/src/app/
 4. `AuthTokenInterceptor` adds `Authorization: Bearer {token}` header to all requests
 5. Backend `JwtAuthFilter` validates token on protected endpoints
 
-User roles (`ADMIN`, `CUSTOMER`) control access via `@PreAuthorize` annotations on backend and `hasRole` directive on frontend.
+User roles (`ADMIN`, `CUSTOMER`) control access via `@PreAuthorize` annotations on backend and `hasRole` directive on frontend. Note: the backend `UserRole` enum uses `CUSTOMER` (not `USER`).
 
 ## Key Files
 
