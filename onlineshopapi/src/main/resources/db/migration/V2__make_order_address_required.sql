@@ -1,0 +1,5 @@
+ALTER TABLE orders
+    ALTER COLUMN country SET NOT NULL,
+    ALTER COLUMN city SET NOT NULL,
+    ALTER COLUMN county SET NOT NULL,
+    ALTER COLUMN street_address SET NOT NULL;

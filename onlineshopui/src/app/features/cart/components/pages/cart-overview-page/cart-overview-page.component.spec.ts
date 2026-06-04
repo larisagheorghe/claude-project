@@ -7,6 +7,8 @@ import { CartService } from '../../../services/cart.service';
 import { ProductService } from '../../../../products/services/product.service';
 import { OrdersService } from '../../../../orders/services/orders.service';
 import { NotificationsService } from '../../../../../core/services/notifications.service';
+import { ValidationMessages } from '../../../../../core/types/providers/validation-messages';
+import { DefaultValidationMessages } from '../../../../../core/config/constants/validation.constants';
 import { MOCK_CART_ITEMS } from '../../../../../core/mocks/data/cart.mock';
 import { MOCK_PRODUCTS } from '../../../../../core/mocks/data/products.mock';
 import { MOCK_ORDERS } from '../../../../../core/mocks/data/orders.mock';
@@ -42,7 +44,7 @@ describe('CartOverviewPageComponent', () => {
 
     beforeEach(() => {
         // Mock console.error to suppress expected error logs during error handling tests
-        consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         cartServiceMock = {
             items: signal([...MOCK_CART_ITEMS]),
             totalItems: signal(3),
@@ -78,7 +80,8 @@ describe('CartOverviewPageComponent', () => {
                 { provide: ProductService, useValue: productServiceMock },
                 { provide: OrdersService, useValue: ordersServiceMock },
                 { provide: Router, useValue: routerMock },
-                { provide: NotificationsService, useValue: notificationsServiceMock }
+                { provide: NotificationsService, useValue: notificationsServiceMock },
+                { provide: ValidationMessages, useValue: DefaultValidationMessages }
             ]
         });
 
@@ -177,9 +180,28 @@ describe('CartOverviewPageComponent', () => {
             expect(ordersServiceMock.create).not.toHaveBeenCalled();
         });
 
+        it('should not proceed when address form is invalid', () => {
+            // Prepare
+            fixture.detectChanges();
+            // addressForm starts invalid (all fields empty with Validators.required)
+
+            // Action
+            component.onCheckout();
+
+            // Verify
+            expect(ordersServiceMock.create).not.toHaveBeenCalled();
+            expect(component.addressForm.touched).toBe(true);
+        });
+
         it('should create order and navigate to orders on success', () => {
             // Prepare
             fixture.detectChanges();
+            component.addressForm.setValue({
+                country: 'RO',
+                city: 'Cluj-Napoca',
+                county: 'Cluj',
+                streetAddress: 'Str. Test 1'
+            });
 
             // Action
             component.onCheckout();
@@ -198,6 +220,12 @@ describe('CartOverviewPageComponent', () => {
             // Prepare
             ordersServiceMock.create.mockReturnValue(throwError(() => new Error('Failed')));
             fixture.detectChanges();
+            component.addressForm.setValue({
+                country: 'RO',
+                city: 'Cluj-Napoca',
+                county: 'Cluj',
+                streetAddress: 'Str. Test 1'
+            });
 
             // Action
             component.onCheckout();

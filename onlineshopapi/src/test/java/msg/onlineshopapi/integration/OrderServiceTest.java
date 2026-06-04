@@ -1,6 +1,7 @@
 package msg.onlineshopapi.integration;
 
 import msg.onlineshopapi.exception.OrderNotProcessableException;
+import msg.onlineshopapi.model.Address;
 import msg.onlineshopapi.model.Location;
 import msg.onlineshopapi.model.Order;
 import msg.onlineshopapi.model.OrderDetail;
@@ -139,6 +140,7 @@ class OrderServiceTest {
                 .quantity(3)
                 .build();
         Order order = Order.builder()
+                .address(Address.builder().country("RO").city("Cluj-Napoca").county("Cluj").streetAddress("Str. Test 1").build())
                 .orderDetails(new HashSet<>(Set.of(detail)))
                 .build();
 
@@ -147,6 +149,10 @@ class OrderServiceTest {
         assertThat(result.getId()).isNotNull();
         assertThat(result.getUser().getEmail()).isEqualTo(user.getEmail());
         assertThat(result.getOrderDetails()).hasSize(1);
+        assertThat(result.getAddress().getCountry()).isEqualTo("RO");
+        assertThat(result.getAddress().getCity()).isEqualTo("Cluj-Napoca");
+        assertThat(result.getAddress().getCounty()).isEqualTo("Cluj");
+        assertThat(result.getAddress().getStreetAddress()).isEqualTo("Str. Test 1");
 
         Stock updatedStock = stockRepository.findById(stockId).orElseThrow();
         assertThat(updatedStock.getQuantity()).isEqualTo(7);
@@ -166,6 +172,7 @@ class OrderServiceTest {
                 .quantity(5)
                 .build();
         Order order = Order.builder()
+                .address(Address.builder().country("RO").city("Cluj-Napoca").county("Cluj").streetAddress("Str. Test 1").build())
                 .orderDetails(new HashSet<>(Set.of(detail)))
                 .build();
 
@@ -210,6 +217,7 @@ class OrderServiceTest {
                 .quantity(3)
                 .build();
         Order order = Order.builder()
+                .address(Address.builder().country("RO").city("Cluj-Napoca").county("Cluj").streetAddress("Str. Test 1").build())
                 .orderDetails(new HashSet<>(Set.of(laptopDetail, mouseDetail)))
                 .build();
 
@@ -261,6 +269,7 @@ class OrderServiceTest {
                 .quantity(5)
                 .build();
         Order order = Order.builder()
+                .address(Address.builder().country("RO").city("Cluj-Napoca").county("Cluj").streetAddress("Str. Test 1").build())
                 .orderDetails(new HashSet<>(Set.of(laptopDetail, keyboardDetail)))
                 .build();
 

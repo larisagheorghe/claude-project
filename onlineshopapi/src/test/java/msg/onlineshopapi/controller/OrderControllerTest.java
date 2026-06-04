@@ -2,6 +2,7 @@ package msg.onlineshopapi.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import msg.onlineshopapi.config.TestSecurityConfig;
+import msg.onlineshopapi.dto.AddressDto;
 import msg.onlineshopapi.dto.OrderItemRequestDto;
 import msg.onlineshopapi.dto.OrderRequestDto;
 import msg.onlineshopapi.dto.OrderResponseDto;
@@ -101,6 +102,8 @@ class OrderControllerTest {
         OrderRequestDto request = OrderRequestDto.builder()
                 .items(List.of(OrderItemRequestDto.builder()
                         .productId(productId).quantity(2).build()))
+                .address(AddressDto.builder()
+                        .country("RO").city("Cluj-Napoca").county("Cluj").streetAddress("Str. Test 1").build())
                 .build();
         Order entity = Order.builder().build();
         Order saved = Order.builder().id(orderId).build();
@@ -124,6 +127,8 @@ class OrderControllerTest {
         OrderRequestDto request = OrderRequestDto.builder()
                 .items(List.of(OrderItemRequestDto.builder()
                         .productId(productId).quantity(999).build()))
+                .address(AddressDto.builder()
+                        .country("RO").city("Cluj-Napoca").county("Cluj").streetAddress("Str. Test 1").build())
                 .build();
         Order entity = Order.builder().build();
 
@@ -137,6 +142,108 @@ class OrderControllerTest {
                         .principal(() -> "customer@test.com"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.error").value("Insufficient stock"));
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenItemsIsNull() throws Exception {
+        String body = """
+                {"address":{"country":"RO","city":"Cluj-Napoca","county":"Cluj","streetAddress":"Str. Test 1"}}
+                """;
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenItemsIsEmpty() throws Exception {
+        String body = """
+                {"items":[],"address":{"country":"RO","city":"Cluj-Napoca","county":"Cluj","streetAddress":"Str. Test 1"}}
+                """;
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenAddressIsMissing() throws Exception {
+        String body = """
+                {"items":[{"productId":"%s","quantity":1}]}
+                """.formatted(productId);
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenAddressCountryIsBlank() throws Exception {
+        String body = """
+                {"items":[{"productId":"%s","quantity":1}],
+                 "address":{"country":"","city":"Cluj-Napoca","county":"Cluj","streetAddress":"Str. Test 1"}}
+                """.formatted(productId);
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenAddressCityIsBlank() throws Exception {
+        String body = """
+                {"items":[{"productId":"%s","quantity":1}],
+                 "address":{"country":"RO","city":"","county":"Cluj","streetAddress":"Str. Test 1"}}
+                """.formatted(productId);
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenAddressCountyIsBlank() throws Exception {
+        String body = """
+                {"items":[{"productId":"%s","quantity":1}],
+                 "address":{"country":"RO","city":"Cluj-Napoca","county":"","streetAddress":"Str. Test 1"}}
+                """.formatted(productId);
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "customer@test.com", roles = "CUSTOMER")
+    void create_returns400_whenAddressStreetIsBlank() throws Exception {
+        String body = """
+                {"items":[{"productId":"%s","quantity":1}],
+                 "address":{"country":"RO","city":"Cluj-Napoca","county":"Cluj","streetAddress":""}}
+                """.formatted(productId);
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .principal(() -> "customer@test.com"))
+                .andExpect(status().isBadRequest());
     }
 
     private OrderResponseDto orderResponse(UUID id) {
