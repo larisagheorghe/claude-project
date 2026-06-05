@@ -5,8 +5,10 @@ import { vi } from 'vitest';
 import { signal } from '@angular/core';
 import { ProductCreatePageComponent } from './product-create-page.component';
 import { ProductService } from '../../../services/product.service';
+import { SupplierService } from '../../../services/supplier.service';
 import { NotificationsService } from '../../../../../core/services/notifications.service';
 import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../../../../../core/mocks/data/products.mock';
+import { MOCK_SUPPLIERS } from '../../../../../core/mocks/data/suppliers.mock';
 import { AppNavRoutes } from '../../../../../core/config/constants/navigation.constants';
 import { ValidationMessages } from '../../../../../core/types/providers/validation-messages';
 import { DefaultValidationMessages } from '../../../../../core/config/constants/validation.constants';
@@ -19,6 +21,11 @@ describe('ProductCreatePageComponent', () => {
         loading: ReturnType<typeof signal>;
         loadCategories: ReturnType<typeof vi.fn>;
         create: ReturnType<typeof vi.fn>;
+    };
+    let supplierServiceMock: {
+        suppliers: ReturnType<typeof signal>;
+        loading: ReturnType<typeof signal>;
+        loadAll: ReturnType<typeof vi.fn>;
     };
     let routerMock: {
         navigate: ReturnType<typeof vi.fn>;
@@ -39,6 +46,12 @@ describe('ProductCreatePageComponent', () => {
             create: vi.fn().mockReturnValue(of(MOCK_PRODUCTS[0]))
         };
 
+        supplierServiceMock = {
+            suppliers: signal([...MOCK_SUPPLIERS]),
+            loading: signal(false),
+            loadAll: vi.fn().mockReturnValue(of(undefined))
+        };
+
         routerMock = {
             navigate: vi.fn()
         };
@@ -52,6 +65,7 @@ describe('ProductCreatePageComponent', () => {
             imports: [ProductCreatePageComponent],
             providers: [
                 { provide: ProductService, useValue: productServiceMock },
+                { provide: SupplierService, useValue: supplierServiceMock },
                 { provide: Router, useValue: routerMock },
                 { provide: NotificationsService, useValue: notificationsServiceMock },
                 { provide: ValidationMessages, useValue: DefaultValidationMessages }
@@ -89,6 +103,17 @@ describe('ProductCreatePageComponent', () => {
             expect(productServiceMock.loadCategories).toHaveBeenCalled();
         });
 
+        it('should load suppliers on init', () => {
+            // Prepare
+            // (component created in beforeEach)
+
+            // Action
+            component.ngOnInit();
+
+            // Verify
+            expect(supplierServiceMock.loadAll).toHaveBeenCalled();
+        });
+
         it('should initialize with empty form', () => {
             // Prepare
             // (component created in beforeEach)
@@ -103,7 +128,8 @@ describe('ProductCreatePageComponent', () => {
                 price: 0,
                 weight: 0,
                 imageUrl: '',
-                categoryId: ''
+                categoryId: '',
+                supplierId: ''
             });
         });
     });
@@ -131,14 +157,17 @@ describe('ProductCreatePageComponent', () => {
                 price: 99.99,
                 weight: 1.5,
                 imageUrl: 'http://test.com/image.jpg',
-                categoryId: 'cat-1'
+                categoryId: 'cat-1',
+                supplierId: 'supp-1'
             });
 
             // Action
             component.onSubmit();
 
             // Verify
-            expect(productServiceMock.create).toHaveBeenCalled();
+            expect(productServiceMock.create).toHaveBeenCalledWith(
+                expect.objectContaining({ supplierId: 'supp-1' })
+            );
             expect(notificationsServiceMock.notifySuccess).toHaveBeenCalledWith({
                 title: 'Product created',
                 message: 'Your new product is now available.'
@@ -157,7 +186,8 @@ describe('ProductCreatePageComponent', () => {
                 price: 99.99,
                 weight: 1.5,
                 imageUrl: 'http://test.com/image.jpg',
-                categoryId: 'cat-1'
+                categoryId: 'cat-1',
+                supplierId: 'supp-1'
             });
             productServiceMock.create.mockReturnValue(throwError(() => new Error('Failed')));
 
@@ -181,7 +211,8 @@ describe('ProductCreatePageComponent', () => {
                 price: 99.99,
                 weight: 1.5,
                 imageUrl: 'http://test.com/image.jpg',
-                categoryId: 'cat-1'
+                categoryId: 'cat-1',
+                supplierId: 'supp-1'
             });
             expect(component.form.enabled).toBe(true);
 
